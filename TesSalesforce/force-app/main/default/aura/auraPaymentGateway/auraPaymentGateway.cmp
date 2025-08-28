@@ -1,0 +1,275 @@
+<aura:component controller="BootcampPaymentGatewayController" implements="force:appHostable,flexipage:availableForAllPageTypes" access="global">
+
+    <!-- Attributes -->
+    <aura:attribute name="invoices" type="List"/>
+    <aura:attribute name="isLoading" type="Boolean" default="true"/>
+    <aura:attribute name="showFormNew" type="boolean" default="false"/>
+    <aura:attribute name="showFormOnRow" type="boolean" default="false"/>
+    <aura:attribute name="editMode" type="boolean" default="false"/>
+
+    <!-- Payment Details -->
+    <aura:attribute name="id" type="String"/>
+    <aura:attribute name="amount" type="String"/>
+    <aura:attribute name="currency" type="String"/>
+    <aura:attribute name="status" type="String"/>
+    <aura:attribute name="paymentMethod" type="String"/>
+    <aura:attribute name="description" type="String"/>
+    <aura:attribute name="customerName" type="String"/>
+    <aura:attribute name="customerEmail" type="String"/>
+    <aura:attribute name="customerPhone" type="String"/>
+    <aura:attribute name="paymentDate" type="String"/>
+    <aura:attribute name="dueDate" type="String"/>
+    <aura:attribute name="selectedAccountId" type="String"/>
+
+    <aura:handler name="init" value="{!this}" action="{!c.doInit}"/>
+
+    <!-- MAIN CARD -->
+    <lightning:card title="💳 Payment Data From API" iconName="utility:money">
+        <aura:set attribute="actions">
+            <lightning:button name="buttonNew" variant="brand" label="New Payment" iconName="utility:add" class="slds-m-left_small" onclick="{! c.handleClick }" />
+        </aura:set>
+
+        <!-- Toolbar -->
+        <div class="slds-grid slds-grid_vertical-align-center slds-p-around_small slds-border_bottom">
+            <div class="slds-col">
+                <lightning:select aura:id="paymentMethodFilter"
+                                  label="Filter by Payment Method"
+                                  variant="label-hidden"
+                                  class="slds-select"
+                                  onchange="{!c.handleFilterChange}">
+                    <option value="">-- All --</option>
+                    <option value="credit_card">Credit Card</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="e_wallet">E-wallet</option>
+                </lightning:select>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <aura:if isTrue="{!v.isLoading}">
+            <div class="slds-is-relative slds-p-around_large">
+                <lightning:spinner alternativeText="Loading..." size="medium"/>
+            </div>
+        <aura:set attribute="else">
+            <div class="table-container slds-scrollable_x">
+                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_striped slds-table_col-bordered">
+                    <thead>
+                        <tr class="slds-line-height_reset">
+                            <th scope="col"><div class="slds-truncate" title="ID">ID</div></th>
+                            <th scope="col"><div class="slds-truncate" title="Customer Name">Customer Name</div></th>
+                            <th scope="col"><div class="slds-truncate" title="Status">Status</div></th>
+                            <th scope="col"><div class="slds-truncate" title="Amount">Amount</div></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <aura:iteration items="{!v.invoices}" var="invoice">
+                            <tr class="clickable-row" onclick="{!c.handleRowClick}" data-id="{!invoice.id}">
+                                <td><div class="slds-truncate">{!invoice.id}</div></td>
+                                <td><div class="slds-truncate">{!invoice.customer.first_name}</div></td>
+                                <td>
+                                    <lightning:badge label="{!invoice.transaction_status}" 
+                                                     class="{!'status-badge ' + invoice.transaction_status}"/>
+                                </td>
+                                <td><div class="slds-truncate">{!invoice.currency}&nbsp;{!invoice.amount}</div></td>
+                            </tr>
+                        </aura:iteration>
+                    </tbody>
+                </table>
+            </div>
+        </aura:set>
+        </aura:if>
+    </lightning:card>
+
+    <!-- Add your modals here (unchanged except for style improvements) -->
+     <aura:if isTrue="{!v.showFormNew}">
+        <div class="demo-only" style="height: 600px;">
+            <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+                aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <!-- Header of Modal -->
+                    <header class="slds-modal__header">
+
+                        <lightning:buttonIcon name="buttonClose" iconName="utility:close" class="slds-modal__close"
+                            size="large" variant="bare" alternativeText="Close" onclick="{! c.handleClick }" />
+
+                        <h2 id="modal-heading-01" class="slds-text-heading_medium slds-hyphenate">New Payment Form</h2>
+                    </header>
+
+                    <!-- Body of Modal -->
+                    <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+                        <div class="slds-grid slds-wrap">
+                            <div class="slds-col slds-size_12-of-12">
+                                <br></br>
+                                <p class="slds-text-heading_small">Payment Info</p>
+                                <div class="slds-form-element">
+                                    <label class="slds-form-element__label">Amount</label>
+                                    <lightning:input name="textAmount" type="text" variant="label-hidden" 
+                                        placeholder="payment" value="{! v.amount}"/>
+                                </div>
+                                <div class="slds-form-element">
+                                    <label class="slds-form-element__label">Currency</label>
+                                    <lightning:input name="textCurrency" type="text" variant="label-hidden" 
+                                        placeholder="currency" value="{! v.currency}"/>
+                                </div>
+                                <div class="slds-form-element">
+                                    <!-- <label class="slds-form-element__label">Status</label> -->
+                                    <lightning:select name="selectStatus" label="Status" value="{! v.status}">
+                                        <option value="pending">Pending</option>
+                                        <option value="paid">Paid</option>
+                                        <option value="cancel">Cancel</option>
+                                        <option value="refund">Refund</option>
+                                    </lightning:select>
+                                </div>
+                                <div class="slds-form-element">
+                                    <!-- <label class="slds-form-element__label">Payment Method</label> -->
+                                    <lightning:select name="selectPaymentMethod" label="Payment Method" value="{! v.paymentMethod}">
+                                        <option value="">-- Select Method --</option>
+                                        <option value="Credit Card">Credit Card</option>
+                                        <option value="Bank Transfer">Bank Transfer</option>
+                                        <option value="E-wallet">E-wallet</option>
+                                    </lightning:select>
+                                </div>
+                                <div class="slds-form-element">
+                                    <label class="slds-form-element__label">Description</label>
+                                    <lightning:input name="textDescription" type="text" variant="label-hidden" 
+                                        placeholder="description" value="{! v.description}"/>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_12-of-12">
+                                <br></br>
+                                <p class="slds-text-heading_small">Company Detail</p>
+                                <div class="slds-form-element">
+                                    <label class="slds-form-element__label">Name</label>
+                                    <lightning:input name="textCustomerName" type="text" variant="label-hidden" 
+                                        placeholder="company name" value="{! v.customerName}"/>
+                                </div>
+                                <!-- <div class="slds-form-element">
+                                    <label class="slds-form-element__label">Email</label>
+                                    <lightning:input name="textCustomerEmail" type="text" variant="label-hidden" 
+                                        placeholder="company email" value="{! v.customerEmail}"/>
+                                </div> -->
+                                <div class="slds-form-element">
+                                    <label class="slds-form-element__label">Phone</label>
+                                    <lightning:input name="textPhone" type="text" variant="label-hidden" 
+                                        placeholder="company phone" value="{! v.customerPhone}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer of Modal -->
+                    <footer class="slds-modal__footer">
+                        <lightning:button name="buttonSave" variant="brand" label="Save" title="Save" onclick="{! c.handleClick }" />
+                        <!-- <lightning:button variant="brand" label="Cancel" title="Cancel" onclick="{! c.closeModal }" /> -->
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </div>
+    </aura:if>
+
+    <!-- Modal On Row -->
+    <aura:if isTrue="{!v.showFormOnRow}">
+        <div class="demo-only" style="height: auto;">
+            <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+                    aria-describedby="modal-content-id-1" 
+                    class="slds-modal slds-fade-in-open slds-modal_large">
+                <div class="slds-modal__container">
+
+                    <!-- Modal Header -->
+                    <header class="slds-modal__header slds-p-around_medium slds-grid slds-grid_align-spread">
+                        <h2 id="modal-heading-01" class="slds-text-heading_medium">
+                            Payment Details
+                        </h2>
+                        <lightning:buttonIcon name="buttonClose" iconName="utility:close"
+                            class="slds-modal__close" size="large" variant="bare"
+                            alternativeText="Close" onclick="{! c.handleClick }"/>
+                    </header>
+
+                    <!-- Modal Body -->
+                    <div class="slds-modal__content slds-p-around_large" id="modal-content-id-1">
+
+                        <!-- Two Column Layout -->
+                        <div class="slds-grid slds-wrap slds-gutters">
+
+                            <!-- Left Column -->
+                            <div class="slds-col slds-size_1-of-2">
+                                <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                    <p class="slds-text-title_caps slds-m-bottom_xx-small">ID</p>
+                                    <p class="slds-text-body_regular">{!v.id}</p>
+                                </div>
+
+                                <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                    <p class="slds-text-title_caps slds-m-bottom_xx-small">Customer Name</p>
+                                    <p class="slds-text-body_regular">{!v.customerName}</p>
+                                </div>
+
+                                <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                    <p class="slds-text-title_caps slds-m-bottom_xx-small">Customer Email</p>
+                                    <p class="slds-text-body_regular">{!v.customerEmail}</p>
+                                </div>
+                            </div>
+
+                            <!-- Right Column -->
+                            <div class="slds-col slds-size_1-of-2">
+                                <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                    <p class="slds-text-title_caps slds-m-bottom_xx-small">Status</p>
+                                    <p class="slds-text-body_regular">{!v.status}</p>
+                                </div>
+
+                                <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                    <p class="slds-text-title_caps slds-m-bottom_xx-small">Payment Method</p>
+                                    <p class="slds-text-body_regular">{!v.paymentMethod}</p>
+                                </div>
+
+                                <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                    <p class="slds-text-title_caps slds-m-bottom_xx-small">Amount</p>
+                                    <p class="slds-text-body_regular">{!v.amount}</p>
+                                </div>
+
+                                <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                    <p class="slds-text-title_caps slds-m-bottom_xx-small">Due Date</p>
+                                    <p class="slds-text-body_regular">{!v.dueDate}</p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <footer class="slds-modal__footer slds-grid slds-grid_align-end">
+                        <lightning:button name="buttonClose" variant="neutral" 
+                            label="Close" onclick="{! c.handleClick }"/>
+                    </footer>
+
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </div>
+    </aura:if>
+
+
+    <!-- CSS -->
+    <aura:html tag="style">
+        .clickable-row:hover {
+            background-color: #f3f2f2;
+            cursor: pointer;
+        }
+        .status-badge.paid {
+            background-color: #2e844a; /* green */
+            color: white;
+        }
+        .status-badge.pending {
+            background-color: #ffb75d; /* orange */
+            color: black;
+        }
+        .status-badge.cancel {
+            background-color: #ba0517; /* red */
+            color: white;
+        }
+        .status-badge.refund {
+            background-color: #032d60; /* blue */
+            color: white;
+        }
+    </aura:html>
+</aura:component>

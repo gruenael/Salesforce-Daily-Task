@@ -1,0 +1,216 @@
+<template>
+    <lightning-card title="Invoice Table LWC">
+
+        <div slot="actions">
+            <lightning-button name="buttonNew" variant="brand" label="New Payment" icon="utility:add"
+                class="slds-m-left_small" onclick={handleClick}></lightning-button>
+        </div>
+
+        <table class="slds-table slds-table_bordered slds-table_striped">
+            <thead>
+                <tr>
+                    <template if:true={tableHeaders} for:each={tableHeaders} for:item="tableHead" for:index="index">
+                        <th key={tableHead.id} class="slds-text-align_center">
+                            {tableHead.label}
+                        </th>
+                    </template>
+                </tr>
+            </thead>
+            <tbody>
+                <template if:true={invoices} for:each={invoices} for:item="invoice">
+                    <tr key={invoice.Id} class="slds-hint-parent" onclick={handleRowClick}>
+                        <td class="slds-text-align_center">
+                            {invoice.Account__r.Name}
+                        </td>
+                        <td class="slds-text-align_center">
+                            {invoice.Status__c}
+                        </td>
+                        <td class="slds-text-align_center">
+                            {invoice.Amount__c}
+                        </td>
+                        <td class="slds-text-align_center">
+                            {invoice.Payment_Date__c}
+                        </td>
+                        <td class="slds-text-align_center">
+                            {invoice.Expired_Date__c}
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </lightning-card>
+
+    <!-- Modal -->
+    <template if:true={isClickedNew}>
+        <div class="demo-only" style="height: 600px;">
+            <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+                aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+
+                    <!-- Header -->
+                    <header class="slds-modal__header">
+                        <lightning-button-icon icon-name="utility:close" variant="bare" size="large"
+                            alternative-text="Close" class="slds-modal__close" onclick={handleClose}>
+                        </lightning-button-icon>
+
+                        <h2 id="modal-heading-01" class="slds-text-heading_medium slds-hyphenate">
+                            New Payment Form
+                        </h2>
+                    </header>
+
+                    <!-- Body -->
+                    <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+                        <div class="slds-grid slds-wrap">
+
+                            <!-- Payment Info -->
+                            <div class="slds-col slds-size_12-of-12">
+                                <br />
+                                <p class="slds-text-heading_small">Payment Info</p>
+
+                                <lightning-input label="Amount" name="amount" placeholder="enter amount" value={amount}
+                                    onchange={handleChange}>
+                                </lightning-input>
+
+                                <lightning-input label="Currency" name="currency" placeholder="enter currency"
+                                    value={currency} onchange={handleChange}>
+                                </lightning-input>
+
+                                <lightning-combobox name="status" label="Status" value={status} options={statusOptions}
+                                    onchange={handleChange}>
+                                </lightning-combobox>
+
+                                <lightning-combobox name="paymentMethod" label="Payment Method" value={paymentMethod}
+                                    options={paymentMethodOptions} onchange={handleChange}>
+                                </lightning-combobox>
+
+                                <lightning-input type="datetime" label="Payment Date & Time" value={paymentDateTime}
+                                    onchange={handlePaymentDateTimeChange}>
+                                </lightning-input>
+
+                                <lightning-input type="datetime" label="Expired Date & Time" value={expiredDateTime}
+                                    onchange={handleExpiredDateTimeChange}>
+                                </lightning-input>
+
+                                <lightning-input label="Description" name="description" placeholder="enter description"
+                                    value={description} onchange={handleChange}>
+                                </lightning-input>
+                            </div>
+
+                            <!-- Company Detail -->
+                            <div class="slds-col slds-size_12-of-12">
+                                <br />
+                                <p class="slds-text-heading_small">Company Detail</p>
+
+                                <lightning-combobox name="account" label="Customer Account"
+                                    placeholder="Select an Account" options={accounts} value={selectedAccountId}
+                                    onchange={handleAccountChange}>
+                                </lightning-combobox>
+
+                                <!-- <lightning-input label="Name" variant="label-hidden"
+                                    name="customerName" placeholder="company name" value={customerName} onchange={handleChange}>
+                                </lightning-input>
+
+                                <lightning-input label="Phone" variant="label-hidden"
+                                    name="customerPhone" placeholder="company phone" value={customerPhone} onchange={handleChange}>
+                                </lightning-input> -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <footer class="slds-modal__footer">
+                        <lightning-button variant="brand" label="Save" title="Save"
+                            onclick={handleSave}></lightning-button>
+                    </footer>
+                </div>
+            </section>
+
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </div>
+    </template>
+
+    <!-- Modal on Row Click -->
+    <template if:true={isClickedRow}>
+        <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true"
+            aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open slds-modal_large">
+            <div class="slds-modal__container">
+
+                <!-- Modal Header -->
+                <header class="slds-modal__header slds-p-around_medium slds-grid slds-grid_align-spread">
+                    <h2 id="modal-heading-02" class="slds-text-heading_medium">
+                        Payment Details
+                    </h2>
+                    <lightning-button-icon icon-name="utility:close" class="slds-modal__close" size="large"
+                        variant="bare" alternative-text="Close" onclick={handleClose}>
+                    </lightning-button-icon>
+                </header>
+
+                <!-- Modal Body -->
+                <div class="slds-modal__content slds-p-around_large" id="modal-content-id-2">
+                    <div class="slds-grid slds-wrap slds-gutters">
+
+                        <!-- Left Column -->
+                        <div class="slds-col slds-size_1-of-2">
+                            <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">ID</p>
+                                <p class="slds-text-body_regular">{invoices.Id}</p>
+                            </div>
+
+                            <!-- <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">Customer Name</p>
+                                <p class="slds-text-body_regular">{invoices.Account__r.Name}</p>
+                            </div>
+
+                            <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">Customer Phone</p>
+                                <p class="slds-text-body_regular">{invoices.Account__r.Phone}</p>
+                            </div> -->
+
+                            <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">Payment Date</p>
+                                <lightning-input type="datetime" value={invoices.Payment_Date__c} label="Select Payment Date"
+                                    onchange={handlePaymentDateChange}>
+                                </lightning-input>
+                            </div>
+                        </div>
+
+                        <!-- Right Column -->
+                        <div class="slds-col slds-size_1-of-2">
+                            <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">Status</p>
+                                <p class="slds-text-body_regular">{invoices.Status__c}</p>
+                            </div>
+
+                            <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">Payment Method</p>
+                                <p class="slds-text-body_regular">{invoices.Payment_Method__c}</p>
+                            </div>
+
+                            <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">Amount</p>
+                                <p class="slds-text-body_regular">{invoices.Amount__c}</p>
+                            </div>
+
+                            <div class="slds-box slds-theme_default slds-m-bottom_small">
+                                <p class="slds-text-title_caps slds-m-bottom_xx-small">Due / Expired Date</p>
+                                <lightning-input type="datetime" value={invoices.Expired_Date__c} label="Select Due Date"
+                                    onchange={handleDueDateChange}>
+                                </lightning-input>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <footer class="slds-modal__footer slds-grid slds-grid_align-end">
+                    <lightning-button variant="neutral" label="Close" onclick={handleClose}></lightning-button>
+                    <lightning-button variant="brand" label="Save" onclick={handleSave}></lightning-button>
+                </footer>
+
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+
+    </template>
+
+</template>

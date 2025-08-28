@@ -1,0 +1,5 @@
+<design:component >
+<!-- Nyimpen atribut atau variable yg ada di aura component ketika sifatnya public
+        as in bisa masuk ke flow, bisa dipanggil di component lain. Aura attribute
+        yang ada disini harus ada di file.cmp nya. -->
+</design:component>
